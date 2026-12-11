@@ -67,10 +67,10 @@ describe('spending, receipts and totals', () => {
     expect(c.days).toEqual([
       { date: '2026-11-01', spent: 40_000, received: 0, txn_count: 2 },
       { date: '2026-11-03', spent: 0, received: 900_000, txn_count: 1 },
-      { date: '2026-11-04', spent: 0, received: 0, txn_count: 1 }, // the transfer: shown, not spending
+      { date: '2026-11-04', spent: 0, received: 0, txn_count: 2 }, // the transfer and the money lent: shown, not spending
       { date: '2026-11-30', spent: 5_000, received: 0, txn_count: 1 },
     ])
-    expect(c.txns.map((t) => t.kind).sort()).toEqual(['expense', 'expense', 'expense', 'income', 'transfer'])
+    expect(c.txns.map((t) => t.kind).sort()).toEqual(['debt_out', 'expense', 'expense', 'expense', 'income', 'transfer'])
     expect(c.txns[0]).toMatchObject({ date: '2026-11-30' }) // newest first
     expect(c.txns.find((t) => t.kind === 'expense' && t.date === '2026-11-01' && t.amount_paise === 30_000)).toMatchObject({ account_name: 'Cash', category_name: 'Food' })
   })
