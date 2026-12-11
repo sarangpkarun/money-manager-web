@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Amount } from '@/ui/Amount'
 import { Chip } from '@/ui/Chip'
 import { EmptyState } from '@/ui/EmptyState'
@@ -24,6 +25,8 @@ export default function PeopleList({ today, onOpenEntry }: { today: string; onOp
   const [sort, setSort] = useState<Sort>('name')
   const [text, setText] = useState('')
   const [sheet, setSheet] = useState<{ id: string | null } | null>(null)
+  // An entry opened from a person's page covers this screen; the person stays selected underneath and comes back on Back.
+  const entryOpen = useLocation().pathname.startsWith('/money/entry/')
   const [importing, setImporting] = useState(false)
   const [merging, setMerging] = useState(false)
 
@@ -94,7 +97,7 @@ export default function PeopleList({ today, onOpenEntry }: { today: string; onOp
 
       <div className="px-4"><button className={secondaryBtn} onClick={() => setImporting(true)}>Import people</button></div>
 
-      {sheet && <PersonSheet personId={sheet.id} today={today} onOpenEntry={(id) => { setSheet(null); onOpenEntry(id) }} onClose={() => setSheet(null)} />}
+      {sheet && !entryOpen && <PersonSheet personId={sheet.id} today={today} onOpenEntry={onOpenEntry} onClose={() => setSheet(null)} />}
       {importing && <ImportSheet existing={all.map((p) => ({ id: p.person_id, name: p.name, phone: p.phone }))} onClose={() => setImporting(false)} />}
       {merging && <MergeSheet groups={dups} onClose={() => setMerging(false)} />}
     </div>

@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useUi } from '@/lib/uiStore'
 import type { HistoryRow, MoneyOverview, OverviewEntry, PersonBalance } from './types'
@@ -177,5 +177,19 @@ describe('Money tab', () => {
     await user.type(screen.getByLabelText('Search people'), 'chit')
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Ravi, open details' })).toBeNull())
     expect(screen.getByRole('button', { name: 'Chitra, open details' })).toBeInTheDocument()
+  })
+
+  it("Back from an entry opened on a person's page returns to that person's page", async () => {
+    const user = userEvent.setup()
+    m.people = [person({ person_id: 'p1', name: 'Ravi', open_count: 1, entry_count: 1, owed_to_me_paise: 600_000 })]
+    function BackFromEntry() { const go = useNavigate(); return <button onClick={() => go('/money', { replace: true })}>Back from entry</button> }
+    render(<MemoryRouter initialEntries={['/money']}><Where /><BackFromEntry /><MoneyScreen /></MemoryRouter>)
+    await user.click(screen.getByRole('tab', { name: 'People' }))
+    await user.click(await screen.findByRole('button', { name: 'Ravi, open details' }))
+    await user.click(await screen.findByRole('button', { name: /Loan to Ravi, open details/ }))
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/money/entry/e1'))
+    expect(screen.queryByRole('dialog')).toBeNull() // the person's page steps aside for the entry
+    await user.click(screen.getByRole('button', { name: 'Back from entry' }))
+    expect(await screen.findByRole('dialog', { name: 'Ravi' })).toBeInTheDocument()
   })
 })
