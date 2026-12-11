@@ -21,7 +21,7 @@ export function rowTone(kind: string): AmountTone {
 export function TxnRow({ row, onOpen, showDate = false }: { row: ActivityRow; onOpen: () => void; showDate?: boolean }) {
   const tone = rowTone(row.kind)
   const icon = row.kind === 'transfer' ? '↔️' : categoryIcon({ name: row.category_name ?? '', icon: row.category_icon })
-  const sub = [showDate ? formatDisplayDate(row.date, { year: true }) : null, row.place, row.kind === 'transfer' ? null : row.account_name].filter(Boolean).join(' · ')
+  const sub = [showDate ? formatDisplayDate(row.date, { year: true }) : null, row.person_name, row.place, row.kind === 'transfer' ? null : row.account_name].filter(Boolean).join(' · ')
   const badge = pendingBadge(row.others)
   return (
     <button onClick={onOpen} className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left">

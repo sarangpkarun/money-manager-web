@@ -323,3 +323,11 @@ describe('Search all time', () => {
     await waitFor(() => expect(lastFilters()).toMatchObject({ person: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }))
   })
 })
+
+describe('Lent and borrowed rows', () => {
+  it('show the friend on the row without opening it', () => {
+    m.rows = [row({ id: 'l1', kind: 'debt_out', title: 'Loan', person_name: 'Ravi', entry_id: 'e1' })]
+    ui()
+    expect(screen.getByRole('button', { name: /^Loan.*open details/ })).toHaveTextContent('Ravi · Cash')
+  })
+})

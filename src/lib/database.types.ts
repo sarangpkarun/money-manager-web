@@ -734,7 +734,7 @@ isOneToOne: false
                            },
 "search_transactions":
 { Args: { "p_cursor"?: Json,"p_filters"?: Json,"p_limit"?: number }; Returns: {
-              "account_id": string,"account_name": string,"amount_paise": number,"category_color": string,"category_icon": string,"category_id": string,"category_name": string,"created_at": string,"date": string,"entry_id": string,"for_other_paise": number,"id": string,"kind": Database["public"]['Enums']["txn_kind"],"notes": string,"others": Json,"place": string,"tags": (string)[],"title": string,"to_account_id": string,"to_account_name": string
+              "account_id": string,"account_name": string,"amount_paise": number,"category_color": string,"category_icon": string,"category_id": string,"category_name": string,"created_at": string,"date": string,"entry_id": string,"for_other_paise": number,"id": string,"kind": Database["public"]['Enums']["txn_kind"],"notes": string,"others": Json,"person_name": string,"place": string,"tags": (string)[],"title": string,"to_account_id": string,"to_account_name": string
             }[]
                            },
 "title_suggestions":

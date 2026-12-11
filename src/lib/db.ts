@@ -19,7 +19,7 @@ type Nullable = 'account_id' | 'account_name' | 'to_account_id' | 'to_account_na
 /** What a friend still owes on a purchase paid for them. */
 export interface OtherPending { entry_id: string; person_id: string | null; person_name: string | null; amount_paise: number; pending_paise: number }
 /** `others` is optional: rows cached before Phase 6 do not have it. */
-export type ActivityRow = Omit<SearchRow, Nullable | 'tags' | 'others'> & { [K in Nullable]: string | null } & { tags: string[] | null; others?: OtherPending[] | null }
+export type ActivityRow = Omit<SearchRow, Nullable | 'tags' | 'others' | 'person_name'> & { [K in Nullable]: string | null } & { tags: string[] | null; others?: OtherPending[] | null; /** the friend on a lent / borrowed entry (or its repayment) */ person_name?: string | null }
 export type TxnKind = Pub['Enums']['txn_kind']
 export type AccountType = Pub['Enums']['account_type']
 export type Person = Row<'people'>
