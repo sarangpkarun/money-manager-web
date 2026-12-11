@@ -17,10 +17,11 @@ import { Skeleton } from '@/ui/Skeleton'
 import { SwipeRow } from '@/ui/SwipeRow'
 import { showUndo, useToasts } from '@/ui/toastStore'
 import { toRpcFilters, activeFilterCount } from './filters'
-import { dayLabel, flattenGroups, groupByDay, monthLabel, shiftMonth } from './group'
+import { dayLabel, flattenGroups, flattenMonthGroups, groupByDay, groupByMonth, monthLabel, shiftMonth } from './group'
 import { useActivity, useActivitySummary, useDeleteTransaction, useRestoreTransaction } from './queries'
 import { useDeleteTransactionWithOthers, useRestorePurchase } from './othersQueries'
 import { FilterSheet } from './FilterSheet'
+import { QuickFilters } from './QuickFilters'
 import { TxnDetail } from './TxnDetail'
 import { isEditable, isLinked, rowTitle, TxnRow } from './TxnRow'
 import { useActivityFilters } from './useActivityFilters'
@@ -64,7 +65,9 @@ export default function ActivityScreen() {
   const list = useActivity(rpc)
   const summary = useActivitySummary(rpc)
   const rows = useMemo(() => list.data?.pages.flat() ?? [], [list.data])
-  const items = useMemo(() => flattenGroups(groupByDay(rows)), [rows])
+  const allTime = filters.preset === 'all'
+  // all time: one sticky header per month (rows show their own date); otherwise one per day
+  const items = useMemo(() => (allTime ? flattenMonthGroups(groupByMonth(rows)) : flattenGroups(groupByDay(rows))), [rows, allTime])
   const [selected, setSelected] = useState<ActivityRow | null>(null)
   const [filterOpen, setFilterOpen] = useState(false)
   const accounts = useAccounts().data ?? []
@@ -118,13 +121,13 @@ export default function ActivityScreen() {
           <h1 className="text-3xl font-bold">Activity</h1>
           <div className={`flex items-center gap-1 ${hasPreset ? 'opacity-40' : ''}`}>
             <button aria-label="Previous month" disabled={hasPreset} onClick={() => setMonth(shiftMonth(month, -1))} className="h-11 w-11 text-xl">‹</button>
-            <span className="min-w-32 text-center text-sm font-medium">{monthLabel(month)}</span>
+            <span className="min-w-32 text-center text-sm font-medium">{allTime ? 'All time' : monthLabel(month)}</span>
             <button aria-label="Next month" disabled={hasPreset} onClick={() => setMonth(shiftMonth(month, 1))} className="h-11 w-11 text-xl">›</button>
           </div>
         </div>
 
         <div className="flex gap-2">
-          <input type="search" aria-label="Search transactions" placeholder="Search title, place, notes, tags…" value={text}
+          <input type="search" aria-label="Search transactions" placeholder="Search title, place, notes, friend, amount…" value={text}
                  onChange={(e) => setText(e.target.value)} className={inputCls} />
           <button onClick={() => setFilterOpen(true)} aria-label={filterCount ? `Filters, ${filterCount} active` : 'Filters'}
                   className={`relative h-12 w-12 shrink-0 rounded-xl border ${filterCount ? 'border-accent bg-accent text-on-accent' : 'border-line bg-surface-2'}`}>
@@ -132,6 +135,13 @@ export default function ActivityScreen() {
             {filterCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-money-red px-1 text-xs text-on-accent">{filterCount}</span>}
           </button>
         </div>
+
+        <QuickFilters filters={filters} accounts={accounts} categories={categories} onApply={setFilters}
+                      leading={
+                        <Chip selected={allTime} onClick={() => setFilters({ ...filters, preset: allTime ? undefined : 'all', from: undefined, to: undefined })}>
+                          All time
+                        </Chip>
+                      } />
 
         <div className="grid grid-cols-3 gap-2 rounded-2xl bg-surface p-3 text-center" aria-label="Totals">
           {(['spent', 'received', 'net'] as const).map((k) => (
@@ -143,6 +153,14 @@ export default function ActivityScreen() {
             </div>
           ))}
         </div>
+
+        {filtered && summary.data?.count !== undefined && (
+          <p className="text-sm text-muted" aria-live="polite">
+            {summary.data.count} {summary.data.count === 1 ? 'match' : 'matches'} · {formatMoney(summary.data.spent)} spent
+            {summary.data.received > 0 && ` · ${formatMoney(summary.data.received)} received`}
+            {allTime ? ' · all time' : ''}
+          </p>
+        )}
 
         {(summary.data?.by_account.length ?? 0) > 1 && (
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Filter by account">
@@ -163,8 +181,16 @@ export default function ActivityScreen() {
           <ErrorState what="activity" className="mx-4 mt-4" onRetry={() => void list.refetch()} />
         ) : rows.length === 0 ? (
           filtered
-            ? <EmptyState title="No matches" hint="Nothing fits these filters." action={<button onClick={() => setFilters({})} className="min-h-11 rounded-full bg-accent px-5 text-on-accent">Clear filters</button>} />
-            : <EmptyState title="Nothing here yet" hint={`No transactions in ${monthLabel(month)}.`} action={<button onClick={() => openQuickAdd()} className="min-h-11 rounded-full bg-accent px-5 text-on-accent">Add your first expense</button>} />
+            ? (
+              <EmptyState title="No matches" hint={!filters.preset ? `Nothing in ${monthLabel(month)} fits.` : 'Nothing fits these filters.'}
+                action={
+                  <div className="flex flex-col gap-2">
+                    {!filters.preset && <button onClick={() => setFilters({ ...filters, preset: 'all' })} className="min-h-11 rounded-full bg-accent px-5 text-on-accent">Search all time</button>}
+                    <button onClick={() => setFilters({})} className="min-h-11 rounded-full px-5 text-accent">Clear filters</button>
+                  </div>
+                } />
+            )
+            : <EmptyState title="Nothing here yet" hint={allTime ? "No transactions yet." : `No transactions in ${monthLabel(month)}.`} action={<button onClick={() => openQuickAdd()} className="min-h-11 rounded-full bg-accent px-5 text-on-accent">Add your first expense</button>} />
         ) : (
           <div style={{ height: virt.getTotalSize(), position: 'relative' }}>
             {vItems.map((v) => {
@@ -178,7 +204,7 @@ export default function ActivityScreen() {
                 <div key={v.key} data-index={v.index} style={style}>
                   {it.type === 'header' ? (
                     <div className="flex h-full items-center justify-between bg-bg px-4 text-sm font-semibold text-muted">
-                      <span>{dayLabel(it.date, today)}</span>
+                      <span>{allTime ? monthLabel(it.date.slice(0, 7)) : dayLabel(it.date, today)}</span>
                       <span className="tabular font-normal">
                         {it.received > 0 && <span className="text-money-green">+{formatMoney(it.received)} </span>}
                         {it.spent > 0 && <span>{formatMoney(it.spent)} spent</span>}
@@ -187,7 +213,7 @@ export default function ActivityScreen() {
                   ) : (
                     <SwipeRow onSwipeRight={isEditable(it.row) ? () => openQuickAdd({ edit: it.row }) : undefined}
                               onSwipeLeft={isLinked(it.row) ? undefined : () => void remove(it.row)}>
-                      <TxnRow row={it.row} onOpen={() => setSelected(it.row)} />
+                      <TxnRow row={it.row} showDate={allTime} onOpen={() => setSelected(it.row)} />
                     </SwipeRow>
                   )}
                 </div>

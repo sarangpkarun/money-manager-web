@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayLabel, flattenGroups, groupByDay, monthLabel, shiftMonth, type TxnLike } from './group'
+import { dayLabel, flattenGroups, flattenMonthGroups, groupByDay, groupByMonth, monthLabel, shiftMonth, type TxnLike } from './group'
 
 const t = (id: string, date: string, kind: string, amount: number, forOther = 0): TxnLike => ({
   id, date, kind, amount_paise: amount, for_other_paise: forOther,
@@ -49,5 +49,24 @@ describe('monthLabel / shiftMonth', () => {
     expect(shiftMonth('2026-01', -1)).toBe('2025-12')
     expect(shiftMonth('2026-05', 0)).toBe('2026-05')
     expect(shiftMonth('2026-03', -15)).toBe('2024-12')
+  })
+})
+
+describe('groupByMonth', () => {
+  const rows = [
+    t('1', '2026-11-05', 'expense', 10_000), t('2', '2026-11-01', 'income', 50_000),
+    t('3', '2026-10-30', 'expense', 500_000, 400_000), t('4', '2025-11-02', 'expense', 1_000),
+  ]
+  const groups = groupByMonth(rows)
+  it('groups consecutive months, keeping the year apart', () => {
+    expect(groups.map((g) => [g.month, g.rows.length])).toEqual([['2026-11', 2], ['2026-10', 1], ['2025-11', 1]])
+    expect(groups[0]).toMatchObject({ spent: 10_000, received: 50_000 })
+    expect(groups[1]).toMatchObject({ spent: 100_000 })
+  })
+  it('flatten emits a unique month header before each month', () => {
+    const flat = flattenMonthGroups(groups)
+    expect(flat.map((i) => i.type)).toEqual(['header', 'txn', 'txn', 'header', 'txn', 'header', 'txn'])
+    expect(flat[0]).toMatchObject({ key: 'm-2026-11', date: '2026-11-01' })
+    expect(new Set(flat.map((i) => i.key)).size).toBe(flat.length)
   })
 })

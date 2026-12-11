@@ -3,7 +3,7 @@ import type { Account, ActivityRow, Category, TxnKind } from '@/lib/db'
 /** Filters as sent to the RPCs (see toRpcFilters). */
 export interface RpcFilters {
   from?: string; to?: string; kinds?: string[]; accounts?: string[]; categories?: string[]
-  min?: number; max?: number; q?: string; place?: string; tag?: string
+  min?: number; max?: number; q?: string; place?: string; tag?: string; person?: string
 }
 
 export type Match = 'yes' | 'no' | 'unknown'
@@ -20,7 +20,7 @@ export function matchesFilters(r: Pick<ActivityRow, 'date' | 'kind' | 'account_i
   if (f.categories && !f.categories.includes(r.category_id ?? '')) return 'no'
   if (f.min !== undefined && r.amount_paise < f.min) return 'no'
   if (f.max !== undefined && r.amount_paise > f.max) return 'no'
-  return f.q || f.place || f.tag ? 'unknown' : 'yes'
+  return f.q || f.place || f.tag || f.person ? 'unknown' : 'yes'
 }
 
 /** Puts a row on the first page in date-descending position (newest created first within a day); replaces a same-id row. */

@@ -45,6 +45,39 @@ export function flattenGroups<T extends TxnLike>(groups: DayGroup<T>[]): ListIte
   ])
 }
 
+/** Same shape as a day group, keyed by month ("2026-11"), for the all-time view. */
+export interface MonthGroup<T extends TxnLike> {
+  month: string
+  spent: number
+  received: number
+  rows: T[]
+}
+
+/** Groups rows (already sorted newest first) by month, preserving order, with per-month totals. */
+export function groupByMonth<T extends TxnLike>(rows: T[]): MonthGroup<T>[] {
+  const groups: MonthGroup<T>[] = []
+  for (const r of rows) {
+    const month = r.date.slice(0, 7)
+    let g = groups[groups.length - 1]
+    if (!g || g.month !== month) {
+      g = { month, spent: 0, received: 0, rows: [] }
+      groups.push(g)
+    }
+    if (r.kind === 'expense') g.spent += r.amount_paise - r.for_other_paise
+    else if (r.kind === 'income') g.received += r.amount_paise
+    g.rows.push(r)
+  }
+  return groups
+}
+
+/** Flat list for the virtualiser with a month header before each month. Header `date` is the first of the month. */
+export function flattenMonthGroups<T extends TxnLike>(groups: MonthGroup<T>[]): ListItem<T>[] {
+  return groups.flatMap((g) => [
+    { type: 'header' as const, key: `m-${g.month}`, date: `${g.month}-01`, spent: g.spent, received: g.received },
+    ...g.rows.map((row) => ({ type: 'txn' as const, key: row.id, row })),
+  ])
+}
+
 /** "Today", "Yesterday", otherwise "Wed, 5 Nov" (year added when it is not the current year). */
 export function dayLabel(date: DateStr, today: DateStr): string {
   const ago = diffDays(date, today)

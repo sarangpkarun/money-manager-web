@@ -1,6 +1,6 @@
 import { addDays, endOfMonth, startOfMonth, startOfWeek, isValidDate, addMonths, type DateStr } from '@/lib/dates'
 
-export const DATE_PRESETS = ['today', 'week', 'month', 'last_month', 'year', 'custom'] as const
+export const DATE_PRESETS = ['today', 'week', 'month', 'last_month', 'year', 'all', 'custom'] as const
 export type DatePreset = (typeof DATE_PRESETS)[number]
 
 /** UI-level transaction types. Entry-based types (lent, on behalf, borrowed, EMI, instalment) arrive in later phases. */
@@ -20,6 +20,8 @@ export interface ActivityFilters {
   q?: string
   place?: string
   tag?: string
+  /** a friend (person id): purchases paid for them and entries with them */
+  person?: string
   /** only purchases where a friend still owes something */
   others?: 'pending'
 }
@@ -36,6 +38,7 @@ const uuidList = list<string>((x) => UUID.test(x))
 const text: Parser<string> = (v) => { const t = v.trim(); return t.length >= 1 && t.length <= 100 ? t : undefined }
 const paise: Parser<number> = (v) => (/^\d{1,15}$/.test(v) ? Number(v) : undefined)
 const date: Parser<string> = (v) => (isValidDate(v) ? v : undefined)
+const uuidOne: Parser<string> = (v) => (UUID.test(v) ? v : undefined)
 const othersP: Parser<'pending'> = (v) => (v === 'pending' ? 'pending' : undefined)
 const presetP: Parser<DatePreset> = (v) => ((DATE_PRESETS as readonly string[]).includes(v) ? (v as DatePreset) : undefined)
 
@@ -57,6 +60,7 @@ export function parseFilters(sp: URLSearchParams): ActivityFilters {
     q: pick('q', text),
     place: pick('place', text),
     tag: pick('tag', text),
+    person: pick('person', uuidOne),
     others: pick('others', othersP),
   }
   if (out.preset !== 'custom') {
@@ -81,6 +85,7 @@ export function serializeFilters(f: ActivityFilters): URLSearchParams {
   if (f.q) sp.set('q', f.q)
   if (f.place) sp.set('place', f.place)
   if (f.tag) sp.set('tag', f.tag)
+  if (f.person) sp.set('person', f.person)
   if (f.others) sp.set('others', f.others)
   return sp
 }
@@ -97,6 +102,7 @@ export function presetRange(p: DatePreset, today: DateStr, weekStartsOn: 0 | 1 =
     case 'month': return { from: startOfMonth(today), to: endOfMonth(today) }
     case 'last_month': { const prev = addMonths(startOfMonth(today), -1); return { from: startOfMonth(prev), to: endOfMonth(prev) } }
     case 'year': return { from: `${today.slice(0, 4)}-01-01`, to: `${today.slice(0, 4)}-12-31` }
+    case 'all': return { from: '0001-01-01', to: '9999-12-31' }
     case 'custom': return null
   }
 }
@@ -120,12 +126,13 @@ export function toRpcFilters(f: ActivityFilters, today: DateStr, month: string, 
   if (f.q) out.q = f.q
   if (f.place) out.place = f.place
   if (f.tag) out.tag = f.tag
+  if (f.person) out.person = f.person
   if (f.others) out.others = f.others
   return out
 }
 
 /** Number shown on the filter badge (search text is not counted: it has its own box). */
 export function activeFilterCount(f: ActivityFilters): number {
-  return [f.preset, f.kinds?.length, f.accounts?.length, f.categories?.length, f.min !== undefined || f.max !== undefined, f.place, f.tag, f.others]
+  return [f.preset && f.preset !== 'all', f.kinds?.length, f.accounts?.length, f.categories?.length, f.min !== undefined || f.max !== undefined, f.place, f.tag, f.person, f.others]
     .filter(Boolean).length
 }

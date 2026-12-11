@@ -9,7 +9,7 @@ import { useToasts } from '@/ui/toastStore'
 
 const m = vi.hoisted(() => ({
   rows: [] as unknown[], pending: false, filtersSeen: [] as unknown[], del: vi.fn(), restore: vi.fn(), fetchNext: vi.fn(),
-  summary: { spent: 0, received: 0, net: 0, by_account: [] as unknown[] },
+  summary: { spent: 0, received: 0, net: 0, by_account: [] as unknown[] } as { spent: number; received: number; net: number; count?: number; by_account: unknown[] },
   delPurchase: vi.fn(), restorePurchase: vi.fn(),
 }))
 
@@ -29,6 +29,7 @@ vi.mock('./othersQueries', () => ({
 vi.mock('@/features/accounts/queries', () => ({
   useAccounts: () => ({ data: [{ id: '11111111-1111-4111-8111-111111111111', name: 'Cash', archived: false }, { id: '22222222-2222-4222-8222-222222222222', name: 'Bank', archived: false }] }),
 }))
+vi.mock('@/features/money/queries', () => ({ usePeople: () => ({ data: [{ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', name: 'Ravi', archived: false }] }) }))
 vi.mock('@/features/categories/queries', () => ({ useCategories: () => ({ data: [{ id: 'c1', name: 'Food', kind: 'expense', icon: null, archived: false }] }) }))
 vi.mock('@/features/profile/useToday', () => ({ useToday: () => '2026-11-05', useWeekStart: () => 1 }))
 
@@ -278,5 +279,47 @@ describe('restores filters when the tab is revisited', () => {
     act(() => undefined)
     ui('/calendar')
     expect(lastFilters()).toMatchObject({ kinds: ['income'] })
+  })
+})
+
+describe('Search all time', () => {
+  it('the All time chip widens the range, shows month headers with dates on rows, and toggles back', async () => {
+    const user = userEvent.setup()
+    m.rows = [row({ id: '1', title: 'Lunch', date: '2026-11-05' }), row({ id: '2', title: 'Old tea', date: '2025-03-02' })]
+    ui()
+    await user.click(screen.getByRole('button', { name: 'All time' }))
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/activity?d=all'))
+    expect(lastFilters()).toMatchObject({ from: '0001-01-01', to: '9999-12-31' })
+    expect(screen.getByText('November 2026')).toBeInTheDocument()
+    expect(screen.getByText('March 2025')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Old tea.*open details/ })).toHaveTextContent('2 Mar 2025')
+    expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'All time' }))
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/activity$/))
+    expect(lastFilters()).toMatchObject({ from: '2026-11-01', to: '2026-11-30' })
+  })
+
+  it('an empty month search offers to search all time', async () => {
+    const user = userEvent.setup()
+    m.rows = []
+    ui('/activity?q=zzz')
+    expect(screen.getByText('Nothing in November 2026 fits.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Search all time' }))
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/activity?d=all&q=zzz'))
+  })
+
+  it('shows how many rows matched with their total', () => {
+    m.summary = { ...m.summary, count: 3, spent: 123_400, received: 0 }
+    ui('/activity?q=lunch')
+    expect(screen.getByText('3 matches · ₹1,234 spent')).toBeInTheDocument()
+  })
+
+  it('a friend chip filters by person', async () => {
+    const user = userEvent.setup()
+    ui()
+    await user.click(screen.getByRole('button', { name: /^Friend/ }))
+    await user.click(await screen.findByRole('button', { name: 'Ravi' }))
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+    await waitFor(() => expect(lastFilters()).toMatchObject({ person: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }))
   })
 })

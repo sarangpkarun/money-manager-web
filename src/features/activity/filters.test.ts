@@ -113,3 +113,23 @@ describe('others=pending (paid for others, not returned yet)', () => {
   })
 })
 
+
+describe('all time and friend filters', () => {
+  const PERSON = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  it('all time ignores the month switcher', () => {
+    expect(toRpcFilters({ preset: 'all', q: 'chai' }, '2026-11-05', '2026-03')).toMatchObject({ from: '0001-01-01', to: '9999-12-31', q: 'chai' })
+  })
+  it('all time round-trips through the URL and does not count as a filter on the badge', () => {
+    const f = { preset: 'all', q: 'x' } as const
+    expect(serializeFilters(f).toString()).toBe('d=all&q=x')
+    expect(parseFilters(new URLSearchParams('d=all&q=x'))).toEqual(f)
+    expect(activeFilterCount(f)).toBe(0)
+  })
+  it('friend filter round-trips, counts, and is sent to the server; a bad id is dropped', () => {
+    const f = { person: PERSON }
+    expect(parseFilters(serializeFilters(f))).toEqual(f)
+    expect(parseFilters(new URLSearchParams('person=nope'))).toEqual({})
+    expect(activeFilterCount(f)).toBe(1)
+    expect(toRpcFilters(f, '2026-11-05', '2026-11')).toMatchObject({ person: PERSON })
+  })
+})

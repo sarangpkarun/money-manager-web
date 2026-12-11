@@ -14,6 +14,7 @@ export interface FilterDraft {
   max: string
   place: string
   tag: string
+  person: string
   /** only purchases where a friend still owes something */
   othersPending: boolean
 }
@@ -21,7 +22,7 @@ export interface FilterDraft {
 export function filtersToDraft(f: ActivityFilters): FilterDraft {
   return {
     preset: f.preset ?? '', from: f.from ?? '', to: f.to ?? '', kinds: f.kinds ?? [], accounts: f.accounts ?? [], categories: f.categories ?? [],
-    min: f.min !== undefined ? toRupeeInput(f.min) : '', max: f.max !== undefined ? toRupeeInput(f.max) : '', place: f.place ?? '', tag: f.tag ?? '', othersPending: f.others === 'pending',
+    min: f.min !== undefined ? toRupeeInput(f.min) : '', max: f.max !== undefined ? toRupeeInput(f.max) : '', place: f.place ?? '', tag: f.tag ?? '', person: f.person ?? '', othersPending: f.others === 'pending',
   }
 }
 
@@ -58,6 +59,7 @@ export function draftToFilters(d: FilterDraft, keepQ?: string): DraftResult {
   if (d.categories.length) f.categories = d.categories
   if (d.place.trim()) f.place = d.place.trim()
   if (d.tag.trim()) f.tag = d.tag.trim().replace(/^#/, '').toLowerCase()
+  if (d.person) f.person = d.person
   if (d.othersPending) f.others = 'pending'
   if (keepQ) f.q = keepQ
 

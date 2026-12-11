@@ -11,6 +11,8 @@ export interface Summary {
   spent: number
   received: number
   net: number
+  /** rows matching the filters (any kind) */
+  count?: number
   by_account: { account_id: string; name: string; spent: number; received: number }[]
 }
 

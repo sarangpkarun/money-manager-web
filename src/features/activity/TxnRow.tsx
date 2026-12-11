@@ -1,6 +1,7 @@
 import type { ActivityRow } from '@/lib/db'
 import { categoryIcon } from '@/lib/palette'
 import { Amount, type AmountTone } from '@/ui/Amount'
+import { formatDisplayDate } from '@/lib/display'
 import { pendingBadge } from './rowText'
 
 /** Transactions created by a loan, EMI or instalment belong to that entry: they are changed from the entry, never directly. */
@@ -17,10 +18,10 @@ export function rowTone(kind: string): AmountTone {
   return kind === 'expense' || kind === 'debt_out' ? 'out' : kind === 'income' || kind === 'debt_in' ? 'in' : 'neutral'
 }
 
-export function TxnRow({ row, onOpen }: { row: ActivityRow; onOpen: () => void }) {
+export function TxnRow({ row, onOpen, showDate = false }: { row: ActivityRow; onOpen: () => void; showDate?: boolean }) {
   const tone = rowTone(row.kind)
   const icon = row.kind === 'transfer' ? '↔️' : categoryIcon({ name: row.category_name ?? '', icon: row.category_icon })
-  const sub = [row.place, row.kind === 'transfer' ? null : row.account_name].filter(Boolean).join(' · ')
+  const sub = [showDate ? formatDisplayDate(row.date, { year: true }) : null, row.place, row.kind === 'transfer' ? null : row.account_name].filter(Boolean).join(' · ')
   const badge = pendingBadge(row.others)
   return (
     <button onClick={onOpen} className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left">

@@ -7,16 +7,16 @@ import { Sheet } from '@/ui/Sheet'
 import { draftToFilters, filtersToDraft, type FilterDraft } from './filterDraft'
 import type { ActivityFilters, DatePreset, UiKind } from './filters'
 
-const PRESETS: { value: DatePreset | ''; label: string }[] = [
+export const PRESETS: { value: DatePreset | ''; label: string }[] = [
   { value: '', label: 'Month' }, { value: 'today', label: 'Today' }, { value: 'week', label: 'This week' },
-  { value: 'month', label: 'This month' }, { value: 'last_month', label: 'Last month' }, { value: 'year', label: 'This year' },
+  { value: 'month', label: 'This month' }, { value: 'last_month', label: 'Last month' }, { value: 'year', label: 'This year' }, { value: 'all', label: 'All time' },
   { value: 'custom', label: 'Custom' },
 ]
 const KINDS: { value: UiKind; label: string }[] = [{ value: 'spend', label: 'Spent' }, { value: 'received', label: 'Received' }, { value: 'transfer', label: 'Transfer' }]
 
-const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
+export const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+export function Group({ title, children }: { title: string; children: ReactNode }) {
   return <fieldset className="space-y-2"><legend className="text-sm font-medium text-muted">{title}</legend><div className="flex flex-wrap gap-2">{children}</div></fieldset>
 }
 
