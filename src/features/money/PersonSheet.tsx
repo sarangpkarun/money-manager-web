@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { diffDays } from '@/lib/dates'
+import { formatDisplayDate } from '@/lib/display'
 import { useUi } from '@/lib/uiStore'
 import { Amount } from '@/ui/Amount'
 import { Field, inputCls, primaryBtn, secondaryBtn } from '@/ui/Field'
@@ -78,6 +79,7 @@ export function PersonSheet({ personId, today, onOpenEntry, onClose }: { personI
                     <li key={e.id}>
                       <button className="flex min-h-14 w-full items-center justify-between gap-2 text-left" onClick={() => onOpenEntry(e.id)} aria-label={`${e.title}, open details`}>
                         <span className="min-w-0"><span className="block truncate">{e.title}</span>
+                          <span className="block text-sm text-muted">Started {formatDisplayDate(e.start_date)}</span>
                           <span className="flex items-center gap-2 text-sm text-muted"><EntryBadge status={entryStatusOf(e, today)} />{dueText(e.due_date, today, diffDays)}</span></span>
                         <Amount paise={e.outstanding_paise} tone={e.direction === 'receive' ? 'in' : 'out'} className="font-semibold" />
                       </button>
