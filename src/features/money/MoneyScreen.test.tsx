@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -41,6 +41,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  sessionStorage.clear()
   m.isError = false
   m.history = []
   m.people = []
@@ -75,6 +76,20 @@ describe('Money tab', () => {
     expect(within(meera).getByText('Pending')).toBeInTheDocument()
     expect(within(meera).getByText('No due date')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Chitra' })).toBeNull() // that one is on the I owe tab
+  })
+
+  it('each row shows when it started', () => {
+    ui()
+    expect(within(screen.getByRole('region', { name: 'Ravi' })).getByText('Started 1 Nov 2026')).toBeInTheDocument()
+  })
+
+  it('stays on the chosen section after a reload', () => {
+    const first = ui()
+    fireEvent.click(screen.getByRole('tab', { name: 'I owe' }))
+    first.unmount()
+    ui()
+    expect(screen.getByRole('tab', { name: 'I owe' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('region', { name: 'Chitra' })).toBeInTheDocument()
   })
 
   it('plans show how many instalments are paid and an EMI tag', async () => {

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { diffDays } from '@/lib/dates'
+import { formatDisplayDate } from '@/lib/display'
 import { Amount } from '@/ui/Amount'
 import { EmptyState } from '@/ui/EmptyState'
 import { EntryBadge } from './EntryBadge'
@@ -52,6 +53,7 @@ export function OwedList({ direction, entries, today, onOpen, onAdd }: {
                       <span className="min-w-0 truncate font-medium">{e.title}{KIND_TAG[e.kind] ? <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-xs font-normal text-muted">{KIND_TAG[e.kind]}</span> : null}</span>
                       <Amount paise={e.outstanding_paise} className="shrink-0 font-semibold" />
                     </span>
+                    <span className="mt-1 block text-sm text-muted">Started {formatDisplayDate(e.start_date)}</span>
                     <span className="mt-1 flex items-center justify-between gap-2 text-sm text-muted">
                       <span className="flex items-center gap-2"><EntryBadge status={status} /><span>{dueText(e.due_date, today, diffDays)}</span></span>
                       {e.rows_total > 1 ? <span>{e.rows_paid} of {e.rows_total} paid</span> : e.paid_paise > 0 && <span>{pct}% paid</span>}

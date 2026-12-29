@@ -14,11 +14,16 @@ const PeopleList = lazy(() => import('./PeopleList'))
 type View = 'owed' | 'owe' | 'people' | 'history'
 const VIEWS: { v: View; label: string }[] = [{ v: 'owed', label: 'Owed to me' }, { v: 'owe', label: 'I owe' }, { v: 'people', label: 'People' }, { v: 'history', label: 'History' }]
 
+// Kept for this browser tab, so a reload stays on the same section.
+const VIEW_KEY = 'mm-money-view'
+const loadView = (): View => { try { return VIEWS.find((o) => o.v === sessionStorage.getItem(VIEW_KEY))?.v ?? 'owed' } catch { return 'owed' } }
+const rememberView = (v: View) => { try { sessionStorage.setItem(VIEW_KEY, v) } catch { /* storage unavailable */ } }
+
 export default function MoneyScreen() {
   const today = useToday()
   const navigate = useNavigate()
   const openQuickAdd = useUi((s) => s.openQuickAdd)
-  const [view, setView] = useState<View>('owed')
+  const [view, setView] = useState<View>(loadView)
   const q = useMoneyOverview(today)
   const stats = q.data?.stats
   const open = (id: string) => navigate(`/money/entry/${id}`)
@@ -42,7 +47,7 @@ export default function MoneyScreen() {
 
       <div role="tablist" aria-label="Money views" className="mx-4 flex gap-1 rounded-xl bg-surface-2 p-1">
         {VIEWS.map((o) => (
-          <button key={o.v} role="tab" aria-selected={view === o.v} onClick={() => setView(o.v)}
+          <button key={o.v} role="tab" aria-selected={view === o.v} onClick={() => { setView(o.v); rememberView(o.v) }}
                   className={`min-h-9 flex-1 rounded-lg px-1 text-sm ${view === o.v ? 'bg-accent text-on-accent' : 'text-fg'}`}>{o.label}</button>
         ))}
       </div>
